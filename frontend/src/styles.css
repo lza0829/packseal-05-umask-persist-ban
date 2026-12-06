@@ -199,6 +199,37 @@ th { color: var(--mute); font-weight: 600; }
 .attest.ok { background: var(--teal-soft); border-color: #9bcbb8; }
 .attest.bad { background: var(--risk-soft); border-color: #e0b19d; }
 .attest b { font-size: 1.35rem; font-family: "Fraunces", Georgia, serif; }
+.err-code { color: var(--risk); font-weight: 700; letter-spacing: 0.06em; }
+
+.lamp {
+  display: inline-block;
+  margin-bottom: 1rem;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+.lamp.green { background: var(--teal-soft); border-color: #9bcbb8; color: var(--teal); }
+.lamp.red { background: var(--risk-soft); border-color: #e0b19d; color: var(--risk); }
+
+.mask-ledgers { margin-bottom: 1rem; }
+.mask-ledgers h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-family: "Fraunces", "Noto Serif SC", Georgia, serif;
+}
+.ban-badge {
+  margin: 0.9rem 0;
+  padding: 0.7rem 0.9rem;
+  border: 2px solid var(--risk);
+  background: var(--risk-soft);
+  color: var(--risk);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+tr.row-bad td { background: var(--risk-soft); color: var(--risk); }
 
 @media (max-width: 860px) {
   .layout { grid-template-columns: 1fr; }

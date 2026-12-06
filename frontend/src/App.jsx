@@ -50,6 +50,8 @@ function 回执文案(path, r) {
   if (path.includes('推进解包')) return `解包阶爬到 ${r.进度 ?? '—'}。`
   if (path.includes('提交装册')) return `已落册入账。楔号 ${r.楔号 || '—'}。`
   if (path.includes('半截提交')) return '已打脏半票，装核对会未齐。'
+  if (path.includes('掩码落盘')) return `落盘 ${(r.行 || []).length} 行，掩拒 ${r.拒 ?? 0}。楔号 ${r.楔号 || '—'}。`
+  if (path.includes('注入错掩码')) return `已注入活错掩码（${r.册行号 || '—'}），装核对钉错码。`
   return '操作完成。'
 }
 
@@ -57,6 +59,7 @@ export default function App() {
   const [page, setPage] = useState('装情笺')
   const [概, set概] = useState(null)
   const [rows, setRows] = useState([])
+  const [maskRows, setMaskRows] = useState([])
   const [核, set核] = useState(null)
   const [msg, setMsg] = useState('')
   const [bad, setBad] = useState(false)
@@ -67,11 +70,14 @@ export default function App() {
     if (page === '装核对') {
       set核(await api('/api/装核对'))
       setRows([])
+      setMaskRows([])
     } else if (LIST_MAP[page]) {
       setRows(await api('/api/列表/' + LIST_MAP[page]))
+      setMaskRows(page === '装册本' ? await api('/api/列表/掩拒簿') : [])
       set核(null)
     } else {
       setRows([])
+      setMaskRows([])
       set核(null)
     }
   }, [page])
@@ -96,13 +102,15 @@ export default function App() {
   }
 
   const cols = rows[0] ? Object.keys(rows[0]) : []
+  const maskCols = maskRows[0] ? Object.keys(maskRows[0]) : []
+  const 灯红 = 概?.权限灯 === '红'
 
   return (
     <div className="shell">
       <header className="mast">
         <div className="brand">
           <h1>装封</h1>
-          <p>求解闭包 → 暂存解包 → 装册与文件账同票</p>
+          <p>求解闭包 → 暂存解包 → 装册与文件账同票 · 错误掩码禁持久</p>
         </div>
         <nav className="rail" aria-label="装封导航">
           {PAGES.map((p) => (
@@ -127,6 +135,10 @@ export default function App() {
             <em>{概?.半截脏 ? '脏' : '净'}</em>
             <span>半截票</span>
           </div>
+          <div className={灯红 ? 'danger' : ''}>
+            <em>{概?.权限灯 ?? '—'}</em>
+            <span>权限灯</span>
+          </div>
         </aside>
 
         <main className="stage">
@@ -136,6 +148,9 @@ export default function App() {
                 <h2>装情笺</h2>
                 <p className="hint">闭包齐后入匣，再爬解包阶，最后落册；打脏半票会让装核对未齐。</p>
               </header>
+              <div className={`lamp ${灯红 ? 'red' : 'green'}`}>
+                权限灯 {概?.权限灯 ?? '—'}（与装核对同源）
+              </div>
               <div className="ops">
                 <button type="button" className="op" onClick={() => act('/api/清场归零')}>
                   <span className="op-k">01</span>
@@ -157,6 +172,18 @@ export default function App() {
                   <span className="op-k">05</span>
                   <span className="op-t">落册入账</span>
                 </button>
+                <button type="button" className="op" onClick={() => act('/api/掩码落盘', { 袋: 'umask_ban' })}>
+                  <span className="op-k">06</span>
+                  <span className="op-t">掩码正落</span>
+                </button>
+                <button type="button" className="op risk" onClick={() => act('/api/掩码落盘', { 袋: 'umask_leak' })}>
+                  <span className="op-k">07</span>
+                  <span className="op-t">掩码漏落</span>
+                </button>
+                <button type="button" className="op risk" onClick={() => act('/api/注入错掩码')}>
+                  <span className="op-k">!!</span>
+                  <span className="op-t">注入错掩码</span>
+                </button>
                 <button type="button" className="op risk" onClick={() => act('/api/半截提交')}>
                   <span className="op-k">!!</span>
                   <span className="op-t">打脏半票</span>
@@ -165,9 +192,47 @@ export default function App() {
             </section>
           )}
 
-          {LIST_MAP[page] && (
+          {LIST_MAP[page] && page !== '装册本' && (
             <section>
               <header className="stage-head"><h2>{page}</h2></header>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>{cols.map((c) => <th key={c}>{c}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r, i) => (
+                      <tr key={i}>{cols.map((c) => <td key={c}>{String(r[c] ?? '')}</td>)}</tr>
+                    ))}
+                  </tbody>
+                </table>
+                {!rows.length && <p className="empty">暂无行。</p>}
+              </div>
+            </section>
+          )}
+
+          {page === '装册本' && (
+            <section>
+              <header className="stage-head"><h2>装册本</h2></header>
+              <div className="mask-ledgers">
+                <h3>掩拒簿</h3>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>{maskCols.map((c) => <th key={c}>{c}</th>)}</tr>
+                    </thead>
+                    <tbody>
+                      {maskRows.map((r, i) => (
+                        <tr key={i} className={r.态 === '拒' ? 'row-bad' : ''}>
+                          {maskCols.map((c) => <td key={c}>{String(r[c] ?? '')}</td>)}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {!maskRows.length && <p className="empty">暂无掩拒条。</p>}
+                </div>
+              </div>
+              {灯红 && <div className="ban-badge">错误掩码禁持久</div>}
               <div className="table-wrap">
                 <table>
                   <thead>
@@ -189,8 +254,34 @@ export default function App() {
               <header className="stage-head"><h2>装核对</h2></header>
               <div className={`attest ${核.核对位 === '通过' ? 'ok' : 'bad'}`}>
                 <b>{核.核对位}</b>
-                <span>求解齐 {核.求解齐} · 暂存在 {核.暂存在} · 装册活 {核.装册活} · 文件挂 {核.文件挂}</span>
+                <span>求解齐 {核.求解齐} · 暂存在 {核.暂存在} · 装册活 {核.装册活} · 文件挂 {核.文件挂} · 权限灯 {核.权限灯}</span>
+                {核.错码 && <span className="err-code">{核.错码}</span>}
               </div>
+              {(核.掩码行 || []).length > 0 && (
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>册行号</th><th>掩拒号</th><th>掩拒有无</th>
+                        <th>期望掩码</th><th>实掩码</th><th>态</th><th>行核对</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {核.掩码行.map((r) => (
+                        <tr key={r.册行号} className={r.行核对 === '齐' ? '' : 'row-bad'}>
+                          <td>{r.册行号}</td>
+                          <td>{r.掩拒号 || '—'}</td>
+                          <td>{r.掩拒有无}</td>
+                          <td>{r.期望掩码}</td>
+                          <td>{r.实掩码}</td>
+                          <td>{r.态}</td>
+                          <td>{r.行核对}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </section>
           )}
 

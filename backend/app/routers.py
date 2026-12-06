@@ -12,6 +12,14 @@ class 求解体(BaseModel):
     目标包: str = Field(default="包甲")
 
 
+class 掩码落盘体(BaseModel):
+    袋: str = Field(default="umask_ban")
+    umask注入: str | None = None
+    件注入: list[dict] | None = None
+    故障: str | None = None
+    册行号注入: str | None = None
+
+
 @api.get("/情概况")
 def 情概况():
     return service.情概况()
@@ -55,3 +63,13 @@ def 提交装册():
 @api.post("/半截提交")
 def 半截提交():
     return service.半截提交()
+
+
+@api.post("/掩码落盘")
+def 掩码落盘(body: 掩码落盘体):
+    return service.掩码落盘(body.袋, body.umask注入, body.件注入, body.故障, body.册行号注入)
+
+
+@api.post("/注入错掩码")
+def 注入错掩码():
+    return service.注入错掩码()
